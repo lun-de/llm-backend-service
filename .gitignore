@@ -44,6 +44,7 @@ llm-backend-service/data/
 /generated/
 /generated_update_pre_due_bill_info.sql
 /node_modules/
+/node_modules
 /outputs/
 /partial_vs_uat_diff.csv
 /partial_vs_uat_summary.md
