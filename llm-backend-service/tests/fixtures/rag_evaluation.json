@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "case_id": "device-reset",
+      "question": "星河路由器无法联网时如何重置？",
+      "expected_content_markers": ["蓝色重置按钮 8 秒"],
+      "reference_answer": "长按机身背面的蓝色重置按钮 8 秒，状态灯闪烁三次后松开。"
+    },
+    {
+      "case_id": "default-address",
+      "question": "设备重置后的默认管理地址是什么？",
+      "expected_content_markers": ["192.168.88.1"],
+      "reference_answer": "默认管理地址是 192.168.88.1。"
+    },
+    {
+      "case_id": "reset-impact",
+      "question": "重置操作会清除哪些配置？",
+      "expected_content_markers": ["清除 Wi-Fi 名称、密码"],
+      "reference_answer": "会清除 Wi-Fi 名称、密码和所有自定义网络配置。"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+.upload-actions {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.upload-hint {
+  color: #6e879d;
+  font-size: 10px;
+}
+
+.upload-dropzone {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 24px;
+  color: #76bad1;
+  border-style: dashed;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color .15s, background .15s;
+}
+
+.upload-dropzone strong {
+  color: #d5e6f3;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.upload-dropzone span {
+  color: #718aa0;
+  font-size: 10px;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.dragging {
+  border-color: #65c6ba;
+  background: #102f3d;
+}
+
+.upload-dropzone.disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}

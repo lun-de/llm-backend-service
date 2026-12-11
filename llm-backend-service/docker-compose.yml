@@ -1,0 +1,170 @@
+services:
+  postgres:
+    # 与 PostgreSQL 17 数据目录兼容，并预装 vector 扩展。
+    image: pgvector/pgvector:pg17
+    ports:
+      # 暴露到宿主机 5433，供 DataGrip、DBeaver、Navicat 等客户端直连。
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: llm_backend
+      POSTGRES_USER: llm
+      POSTGRES_PASSWORD: llm
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U llm -d llm_backend"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+asyncpg://llm:llm@postgres:5432/llm_backend
+      REDIS_URL: redis://redis:6379/0
+      SECURITY_DEV_TENANT_ID: ${SECURITY_DEV_TENANT_ID:-dev-tenant}
+      SECURITY_JWT_HS256_SECRET: ${SECURITY_JWT_HS256_SECRET:-}
+      SECURITY_JWT_ISSUER: ${SECURITY_JWT_ISSUER:-}
+      SECURITY_JWT_AUDIENCE: ${SECURITY_JWT_AUDIENCE:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-local_qwen}
+      # 容器不能用 127.0.0.1 访问宿主机；单独配置 Docker 场景避免与本地开发值冲突。
+      LOCAL_QWEN_BASE_URL: ${DOCKER_LOCAL_QWEN_BASE_URL:-http://host.docker.internal:11434/v1}
+      LOCAL_QWEN_MODEL: ${LOCAL_QWEN_MODEL:-qwen3:8b}
+      AGENT_MAX_STEPS: ${AGENT_MAX_STEPS:-10}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-20}
+      AGENT_TIMEOUT_SECONDS: ${AGENT_TIMEOUT_SECONDS:-1800}
+      AGENT_EVENT_PAGE_MAX_SIZE: ${AGENT_EVENT_PAGE_MAX_SIZE:-200}
+      RAG_STORAGE_ROOT: /app/data/documents
+      RAG_EMBEDDING_BASE_URL: ${DOCKER_RAG_EMBEDDING_BASE_URL:-http://host.docker.internal:11434/v1}
+      RAG_EMBEDDING_API_KEY: ${RAG_EMBEDDING_API_KEY:-ollama}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      RAG_EMBEDDING_DIMENSION: 512
+      RAG_EMBEDDING_TIMEOUT_SECONDS: ${RAG_EMBEDDING_TIMEOUT_SECONDS:-120}
+      RAG_EMBEDDING_MAX_RETRIES: ${RAG_EMBEDDING_MAX_RETRIES:-2}
+      RAG_EMBEDDING_MAX_CONCURRENCY: ${RAG_EMBEDDING_MAX_CONCURRENCY:-2}
+      RAG_EMBEDDING_BATCH_SIZE: ${RAG_EMBEDDING_BATCH_SIZE:-32}
+      RAG_RETRIEVAL_DEFAULT_TOP_K: ${RAG_RETRIEVAL_DEFAULT_TOP_K:-5}
+      RAG_RETRIEVAL_MAX_TOP_K: ${RAG_RETRIEVAL_MAX_TOP_K:-50}
+      RAG_RETRIEVAL_OVERSAMPLE_FACTOR: ${RAG_RETRIEVAL_OVERSAMPLE_FACTOR:-3}
+      RAG_RETRIEVAL_DEFAULT_SIMILARITY_THRESHOLD: ${RAG_RETRIEVAL_DEFAULT_SIMILARITY_THRESHOLD:-0.25}
+      RAG_RERANK_PROVIDER: ${RAG_RERANK_PROVIDER:-none}
+      RAG_CONTEXT_TOKEN_BUDGET: ${RAG_CONTEXT_TOKEN_BUDGET:-6000}
+      RAG_CONTEXT_OUTPUT_TOKEN_RESERVE: ${RAG_CONTEXT_OUTPUT_TOKEN_RESERVE:-1024}
+      RAG_CONTEXT_EXCERPT_CHARS: ${RAG_CONTEXT_EXCERPT_CHARS:-300}
+      RAG_NO_RESULT_MESSAGE: ${RAG_NO_RESULT_MESSAGE:-知识库中没有找到足够依据。}
+      RAG_EVALUATION_DATASET_ROOT: /app/data/rag_evaluation
+      RAG_EVALUATION_MAX_CASES: ${RAG_EVALUATION_MAX_CASES:-20}
+      ERROR_COLLECTION_ENABLED: ${ERROR_COLLECTION_ENABLED:-false}
+      ERROR_COLLECTION_MCP_URL: ${ERROR_COLLECTION_MCP_URL:-http://host.docker.internal:8080/mcp}
+      ERROR_COLLECTION_MCP_TOKEN: ${ERROR_COLLECTION_MCP_TOKEN:-}
+      ERROR_COLLECTION_MCP_PROTOCOL_VERSION: ${ERROR_COLLECTION_MCP_PROTOCOL_VERSION:-2026-07-28}
+      ERROR_COLLECTION_MCP_TIMEOUT_SECONDS: ${ERROR_COLLECTION_MCP_TIMEOUT_SECONDS:-30}
+      ERROR_COLLECTION_MCP_MAX_RETRIES: ${ERROR_COLLECTION_MCP_MAX_RETRIES:-2}
+      # 复用现有 credit-log Skill 的 Carbon Token，不新增 ERROR_COLLECTION_CARBON_TOKEN_*。
+      CREDIT_LOG_TOKEN_ID: ${CREDIT_LOG_TOKEN_ID:-}
+      CREDIT_LOG_TOKEN_TH: ${CREDIT_LOG_TOKEN_TH:-}
+      CREDIT_LOG_TOKEN_PH: ${CREDIT_LOG_TOKEN_PH:-}
+      CREDIT_LOG_TOKEN_SG: ${CREDIT_LOG_TOKEN_SG:-}
+      CREDIT_LOG_TOKEN_MY: ${CREDIT_LOG_TOKEN_MY:-}
+      CREDIT_LOG_TOKEN_BR: ${CREDIT_LOG_TOKEN_BR:-}
+      CREDIT_LOG_TOKEN_VN: ${CREDIT_LOG_TOKEN_VN:-}
+      CREDIT_LOG_TOKEN_MX: ${CREDIT_LOG_TOKEN_MX:-}
+      ERROR_COLLECTION_REPORT_TIMEZONE: ${ERROR_COLLECTION_REPORT_TIMEZONE:-Asia/Shanghai}
+      ERROR_COLLECTION_REPORT_HOUR: ${ERROR_COLLECTION_REPORT_HOUR:-18}
+      ERROR_COLLECTION_REPORT_MINUTE: ${ERROR_COLLECTION_REPORT_MINUTE:-0}
+      ERROR_COLLECTION_REPORT_ENABLED: ${ERROR_COLLECTION_REPORT_ENABLED:-false}
+      ERROR_COLLECTION_GMAIL_API_BASE_URL: ${ERROR_COLLECTION_GMAIL_API_BASE_URL:-https://gmail.googleapis.com/gmail/v1}
+      ERROR_COLLECTION_GMAIL_ACCESS_TOKEN: ${ERROR_COLLECTION_GMAIL_ACCESS_TOKEN:-}
+      ERROR_COLLECTION_GMAIL_USER_ID: ${ERROR_COLLECTION_GMAIL_USER_ID:-me}
+      ERROR_COLLECTION_REPORT_RECIPIENT: ${ERROR_COLLECTION_REPORT_RECIPIENT:-}
+      WORKFLOW_DISPATCHER: postgres
+      WORKFLOW_CHECKPOINT_BACKEND: postgres
+      WORKFLOW_CHECKPOINT_DATABASE_URL: postgresql://llm:llm@postgres:5432/llm_backend
+    volumes:
+      - document_data:/app/data/documents
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+    command: ["python", "-m", "app.workflow.worker.runner"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+asyncpg://llm:llm@postgres:5432/llm_backend
+      REDIS_URL: redis://redis:6379/0
+      SECURITY_DEV_TENANT_ID: ${SECURITY_DEV_TENANT_ID:-dev-tenant}
+      SECURITY_JWT_HS256_SECRET: ${SECURITY_JWT_HS256_SECRET:-}
+      SECURITY_JWT_ISSUER: ${SECURITY_JWT_ISSUER:-}
+      SECURITY_JWT_AUDIENCE: ${SECURITY_JWT_AUDIENCE:-}
+      WORKFLOW_DISPATCHER: postgres
+      WORKFLOW_CHECKPOINT_BACKEND: postgres
+      WORKFLOW_CHECKPOINT_DATABASE_URL: postgresql://llm:llm@postgres:5432/llm_backend
+      LOCAL_QWEN_BASE_URL: ${DOCKER_LOCAL_QWEN_BASE_URL:-http://host.docker.internal:11434/v1}
+      LOCAL_QWEN_MODEL: ${LOCAL_QWEN_MODEL:-qwen3:8b}
+      RAG_EMBEDDING_BASE_URL: ${DOCKER_RAG_EMBEDDING_BASE_URL:-http://host.docker.internal:11434/v1}
+      RAG_EMBEDDING_MODEL: ${RAG_EMBEDDING_MODEL:-qwen3-embedding:0.6b}
+      RAG_EMBEDDING_DIMENSION: 512
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web-console:
+    build:
+      context: ../web-console
+    image: llm-backend-service-console:local
+    ports:
+      - "${WEB_CONSOLE_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  document_data:

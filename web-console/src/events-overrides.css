@@ -1,0 +1,10 @@
+/* 事件列表的 Tab 和可读字段布局。 */
+.event-tabs { display: flex; gap: 6px; padding: 7px; margin-bottom: 18px; }
+.event-tabs button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: #8ca6bb; border: 0; border-radius: 8px; background: transparent; font-size: 11px; }
+.event-tabs button span { color: #5f7890; font-size: 9px; }
+.event-tabs button:hover, .event-tabs button.active { color: #e6f7ff; background: #123746; }
+.event-card-facts { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 7px; color: #9bb0c5; font-size: 11px; line-height: 1.4; }
+.event-card-facts span { overflow-wrap: anywhere; }
+.report-page { display: block; min-height: calc(100vh - 129px); margin: 31px; padding: 31px; text-align: left; }
+.report-markdown { max-height: calc(100vh - 250px); overflow: auto; margin: 0; padding: 18px; color: #b9cede; border: 1px solid #1d3a52; border-radius: 10px; background: #0b2033; font-size: 12px; line-height: 1.65; white-space: pre-wrap; }
+@media (max-width: 640px) { .event-tabs { overflow-x: auto; }.event-tabs button { flex: 0 0 auto; } }

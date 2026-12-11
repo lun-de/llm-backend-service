@@ -1,0 +1,27 @@
+.DS_Store
+
+# Python cache and local tooling
+__pycache__/
+*.pyc
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Environment files and secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Frontend dependencies and build output
+**/node_modules/
+**/dist/
+
+# Local application data and logs
+llm-backend-service/data/
+*.log
+
+# Local workspace metadata
+.codex-work/
+.idea/
+.vscode/
+
